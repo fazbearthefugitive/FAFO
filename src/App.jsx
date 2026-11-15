@@ -1,7 +1,18 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { buildSoP, grayOrder } from './utils/SoPLogic.js';
 
 function App() {
-  const [cells, setCells] = useState(Array(8).fill(0));
+  const [n, setN] = useState(3);
+  const [cells, setCells] = useState(Array(2 ** n).fill(0));
+  const [sop, setSop] = useState(null);
+
+  const colBits = Math.ceil(n / 2);
+  const rowBits = n - colBits;
+  const colOrder = grayOrder(colBits);
+  const rowOrder = grayOrder(rowBits);
+  const letters = 'ABCD'.slice(0, n);
+  const cornerLabel = `${letters.slice(colBits)} \\ ${letters.slice(0, colBits)}`;
+
   const toggleCell = (index) => {
     const newCells = cells.map((value, i) => {
       if (i === index) {
@@ -12,22 +23,83 @@ function App() {
     setCells(newCells);
   };
 
+  const handleConvert = () => {
+    setSop(buildSoP(cells, n));
+  };
+
+  const handleChangeN = (newN) => {
+    setN(newN);
+    setCells(Array(2 ** newN).fill(0));
+    setSop(null);
+  };
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-      <div className="bg-white p-6 rounded-xl shadow-md w-full max-w-sm">
+    <div className="flex flex-col items-center justify-start pt-10 min-h-screen bg-gray-100 p-4">
+      <div className="bg-white p-6 rounded-xl shadow-md w-full max-w-md">
         <h1 className="text-xl font-bold mb-4 text-gray-800 text-center">K-map</h1>
 
-        <div className="grid grid-cols-4 gap-2">
-          {cells.map((value, i) => (
-            <button 
-              key = {i}
-              onClick = {() => toggleCell(i)}
-              className={`w-16 h-16 border rounded text-xl font-bold ${value === 1 ? 'bg-blue-500 text-white' : 'bg-white'}`}
+        {/* выбор числа переменных */}
+        <div className="flex gap-2 mb-4 justify-center">
+          {[2, 3, 4].map((v) => (
+            <button
+              key={v}
+              onClick={() => handleChangeN(v)}
+              className={`px-3 py-1 rounded border font-semibold ${n === v ? 'bg-blue-500 text-white' : 'bg-white'}`}
             >
-              {value}
+              {v}
             </button>
           ))}
         </div>
+
+        <div
+          className="grid gap-2"
+          style={{
+            gridTemplateColumns: `4rem repeat(${colOrder.length}, 4rem)`,
+            justifyContent: 'center',
+          }}
+        >
+          {/* угол и подписи столбцов */}
+          <div className="flex items-center justify-center text-sm text-gray-500">{cornerLabel}</div>
+          {colOrder.map((c) => (
+            <div key={c} className="flex items-center justify-center font-semibold text-gray-600">
+              {c.toString(2).padStart(colBits, '0')}
+            </div>
+          ))}
+
+          {/* строки: подпись слева + клетки */}
+          {rowOrder.map((r) => (
+            <Fragment key={r}>
+              <div className="flex items-center justify-center font-semibold text-gray-600">
+                {r.toString(2).padStart(rowBits, '0')}
+              </div>
+              {colOrder.map((c) => {
+                const index = c * 2 ** rowBits + r;
+                return (
+                  <button
+                    key={index}
+                    onClick={() => toggleCell(index)}
+                    className={`w-16 h-16 border rounded text-xl font-bold ${cells[index] === 1 ? 'bg-blue-500 text-white' : 'bg-white'}`}
+                  >
+                    {cells[index]}
+                  </button>
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
+
+        <button
+          onClick={handleConvert}
+          className="w-full mt-4 bg-blue-500 text-white py-2 rounded font-semibold hover:bg-blue-600 transition"
+        >
+          Convert
+        </button>
+
+        {sop !== null && (
+          <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded text-center text-green-700 font-medium">
+            {sop.length === 0 ? '0' : sop.join(' + ')}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -23,3 +23,10 @@ export function buildSoP(cells, n) {
     return resultSoP;
 }
 
+export function grayOrder(bits) {
+    const result = [];
+    for (let i = 0; i < 2 ** bits; i++) {
+        result.push(i ^ (i >> 1));
+    }
+    return result;
+}
