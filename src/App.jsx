@@ -42,13 +42,24 @@ function App() {
   const [result, setResult] = useState(null);
   // which groups are painted on the map: 'sop' (groups of 1) or 'pos' (groups of 0)
   const [view, setView] = useState('sop');
+  // false: the first variables (AB) are the columns; true: they are the rows
+  const [swapped, setSwapped] = useState(false);
 
-  const colBits = Math.ceil(n / 2);
+  // the first variables (A, B) and the rest of them (C, D) are two groups; the map shows one group
+  // in the columns and the other one in the rows, the button "Swap" changes them over
+  const firstBits = Math.ceil(n / 2);
+  const secondBits = n - firstBits;
+  const colBits = swapped ? secondBits : firstBits;
   const rowBits = n - colBits;
   const colOrder = grayOrder(colBits);
   const rowOrder = grayOrder(rowBits);
   const letters = 'ABCD'.slice(0, n);
-  const cornerLabel = `${letters.slice(colBits)} \\ ${letters.slice(0, colBits)}`;
+  const firstLetters = letters.slice(0, firstBits);
+  const secondLetters = letters.slice(firstBits);
+  // the corner shows "rows \ columns"
+  const cornerLabel = swapped
+    ? `${firstLetters} \\ ${secondLetters}`
+    : `${secondLetters} \\ ${firstLetters}`;
 
   const activeGroups = result === null ? [] : view === 'sop' ? result.sopGroups : result.posGroups;
 
@@ -107,6 +118,13 @@ function App() {
               {v}
             </button>
           ))}
+          <button
+            onClick={() => setSwapped(!swapped)}
+            className="ml-2 px-3 py-1 rounded border font-semibold bg-white hover:bg-gray-100 transition"
+            title="Swap the rows and the columns"
+          >
+            ⇄ Swap
+          </button>
         </div>
 
         <div
@@ -131,7 +149,8 @@ function App() {
                 {r.toString(2).padStart(rowBits, '0')}
               </div>
               {colOrder.map((c) => {
-                const index = c * 2 ** rowBits + r;
+                // the id of the cell: the value of the first variables goes first (they are the higher bits)
+                const index = swapped ? r * 2 ** secondBits + c : c * 2 ** secondBits + r;
                 // numbers of the groups which contain this cell
                 const memberOf = [];
                 activeGroups.forEach((g, k) => {
