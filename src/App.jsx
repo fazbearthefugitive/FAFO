@@ -1,11 +1,13 @@
 import { Fragment, useState } from 'react';
-import { buildSoP, buildPoS, grayOrder } from './utils/SoPLogic.js';
+import { buildSoP, buildPoS, minimizeSoP, minimizePoS, grayOrder } from './utils/SoPLogic.js';
 
 function App() {
   const [n, setN] = useState(3);
   const [cells, setCells] = useState(Array(2 ** n).fill(0));
   const [sop, setSop] = useState(null);
   const [pos, setPos] = useState(null);
+  const [sopMin, setSopMin] = useState(null);
+  const [posMin, setPosMin] = useState(null);
 
   const colBits = Math.ceil(n / 2);
   const rowBits = n - colBits;
@@ -27,6 +29,8 @@ function App() {
   const handleConvert = () => {
     setSop(buildSoP(cells, n));
     setPos(buildPoS(cells, n));
+    setSopMin(minimizeSoP(cells, n));
+    setPosMin(minimizePoS(cells, n));
   };
 
   const handleChangeN = (newN) => {
@@ -34,6 +38,8 @@ function App() {
     setCells(Array(2 ** newN).fill(0));
     setSop(null);
     setPos(null);
+    setSopMin(null);
+    setPosMin(null);
   };
 
   return (
@@ -102,6 +108,8 @@ function App() {
           <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded text-center text-green-700 font-medium">
             <div className="text-xs text-green-600 mb-1">SoP</div>
             {sop.length === 0 ? '0' : sop.join(' + ')}
+            <div className="text-xs text-green-600 mt-2 pt-2 border-t border-green-200">Minimal SoP</div>
+            {sopMin.length === 0 ? '0' : sopMin.join(' + ')}
           </div>
         )}
 
@@ -109,6 +117,8 @@ function App() {
           <div className="mt-2 p-3 bg-purple-50 border border-purple-200 rounded text-center text-purple-700 font-medium">
             <div className="text-xs text-purple-600 mb-1">PoS</div>
             {pos.length === 0 ? '1' : pos.join('')}
+            <div className="text-xs text-purple-600 mt-2 pt-2 border-t border-purple-200">Minimal PoS</div>
+            {posMin.length === 0 ? '1' : posMin.join('')}
           </div>
         )}
       </div>
