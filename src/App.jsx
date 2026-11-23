@@ -64,6 +64,18 @@ function App() {
     setResult(null);
   };
 
+  // all the cells get the same value (0 or 1)
+  const fillCells = (value) => {
+    setCells(Array(2 ** n).fill(value));
+    setResult(null);
+  };
+
+  // every cell gets 0 or 1 by chance (X is never set by chance)
+  const randomizeCells = () => {
+    setCells(Array.from({ length: 2 ** n }, () => (Math.random() < 0.5 ? 1 : 0)));
+    setResult(null);
+  };
+
   const handleConvert = () => {
     setResult({
       sop: buildSoP(cells, n),
@@ -139,6 +151,8 @@ function App() {
                     onClick={() => toggleCell(index)}
                     className={`relative w-16 h-16 rounded text-xl font-bold ${style}`}
                   >
+                    {/* the number (id) of the cell */}
+                    <span className="absolute top-0.5 left-1 text-[10px] font-normal opacity-60">{index}</span>
                     {cells[index]}
                     {/* one dot for every group of the cell, so the overlapping groups are visible */}
                     {memberOf.length > 0 && (
@@ -158,6 +172,27 @@ function App() {
         <p className="mt-3 text-xs text-gray-500 text-center">
           Click on a cell: 0 → 1 → X (don't care)
         </p>
+
+        <div className="flex gap-2 mt-3 justify-center">
+          <button
+            onClick={() => fillCells(1)}
+            className="px-3 py-1 rounded border font-semibold bg-white hover:bg-gray-100 transition"
+          >
+            All 1
+          </button>
+          <button
+            onClick={() => fillCells(0)}
+            className="px-3 py-1 rounded border font-semibold bg-white hover:bg-gray-100 transition"
+          >
+            All 0
+          </button>
+          <button
+            onClick={randomizeCells}
+            className="px-3 py-1 rounded border font-semibold bg-white hover:bg-gray-100 transition"
+          >
+            Random
+          </button>
+        </div>
 
         <button
           onClick={handleConvert}

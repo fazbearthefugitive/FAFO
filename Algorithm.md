@@ -69,3 +69,10 @@ Some cells of the map can be *don't care*: we do not care what the function is i
 **An example.** The cell 1 is '1', the neighbour cell 3 is X, the others are '0' (n = 3). Without X the answer is A'B'C, with X the cell 3 can be taken into the group and the answer is A'C. The X cells which got into a group are painted with the colour of this group like the other cells of it. If there are no target cells at all (for example all the cells are X), the SoP is 0 and the PoS is 1.
 
 **The checking.** For 3700 random maps (n = 2, 3, 4, with '0', '1' and X) we checked two things: the chosen groups cover all the target cells and do not touch the opposite ones, and the number of the groups is the same as the smallest possible number found by the full search.
+
+#The helper buttons
+**The numbers of the cells.** In the corner of every cell its number (id) is written with the small letters, the same numbers as in the scheme at the beginning of this file. It helps to check the map by hands and to see which cells are in the group: the number is the index in the array ```cells```.
+
+**All 1 / All 0.** The buttons fill the whole map with '1' or with '0' (the function ```fillCells(value)``` makes the new array ```Array(2 ** n).fill(value)```), the X cells disappear too. The result is cleared like after the click on a cell.
+
+**Random.** The button ```randomizeCells``` gives every cell '0' or '1' with the chance 50/50. X is *never* set by chance, because the don't care cells are the decision of the user. For the test it is useful to press it several times and to check the groups by eyes.
