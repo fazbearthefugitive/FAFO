@@ -1,13 +1,44 @@
 import { Fragment, useState } from 'react';
-import { buildSoP, buildPoS, minimizeSoP, minimizePoS, grayOrder } from './utils/SoPLogic.js';
+import {
+  buildSoP,
+  buildPoS,
+  minimizeGroups,
+  groupToProduct,
+  groupToSum,
+  grayOrder,
+} from './utils/SoPLogic.js';
+
+// The colour of the group number k. The full class names are written on purpose:
+// Tailwind can not find the classes which are glued together from the pieces.
+const GROUP_COLORS = [
+  { cell: 'bg-blue-200 border-blue-500', text: 'text-blue-600', dot: 'bg-blue-500' },
+  { cell: 'bg-red-200 border-red-500', text: 'text-red-600', dot: 'bg-red-500' },
+  { cell: 'bg-green-200 border-green-600', text: 'text-green-700', dot: 'bg-green-600' },
+  { cell: 'bg-amber-200 border-amber-500', text: 'text-amber-600', dot: 'bg-amber-500' },
+  { cell: 'bg-purple-200 border-purple-500', text: 'text-purple-600', dot: 'bg-purple-500' },
+  { cell: 'bg-pink-200 border-pink-500', text: 'text-pink-600', dot: 'bg-pink-500' },
+  { cell: 'bg-teal-200 border-teal-500', text: 'text-teal-600', dot: 'bg-teal-500' },
+  { cell: 'bg-orange-200 border-orange-500', text: 'text-orange-600', dot: 'bg-orange-500' },
+];
+
+// A small component: writes the terms one by one, between them goes the separator.
+// inline-block keeps every term in one piece, so the line is never broken inside of the brackets.
+function Terms({ items, separator = '', coloured = false }) {
+  return items.map((item, k) => (
+    <Fragment key={k}>
+      {k > 0 && separator}
+      <span className={`inline-block ${coloured ? GROUP_COLORS[k].text : ''}`}>{item}</span>
+    </Fragment>
+  ));
+}
 
 function App() {
   const [n, setN] = useState(3);
   const [cells, setCells] = useState(Array(2 ** n).fill(0));
-  const [sop, setSop] = useState(null);
-  const [pos, setPos] = useState(null);
-  const [sopMin, setSopMin] = useState(null);
-  const [posMin, setPosMin] = useState(null);
+  // null until Convert is pressed, then { sop, pos, sopGroups, posGroups }
+  const [result, setResult] = useState(null);
+  // which groups are painted on the map: 'sop' (groups of 1) or 'pos' (groups of 0)
+  const [view, setView] = useState('sop');
 
   const colBits = Math.ceil(n / 2);
   const rowBits = n - colBits;
@@ -15,6 +46,8 @@ function App() {
   const rowOrder = grayOrder(rowBits);
   const letters = 'ABCD'.slice(0, n);
   const cornerLabel = `${letters.slice(colBits)} \\ ${letters.slice(0, colBits)}`;
+
+  const activeGroups = result === null ? [] : view === 'sop' ? result.sopGroups : result.posGroups;
 
   const toggleCell = (index) => {
     const newCells = cells.map((value, i) => {
@@ -24,22 +57,23 @@ function App() {
       return value;
     });
     setCells(newCells);
+    // the old result belongs to the old map, so it is cleared
+    setResult(null);
   };
 
   const handleConvert = () => {
-    setSop(buildSoP(cells, n));
-    setPos(buildPoS(cells, n));
-    setSopMin(minimizeSoP(cells, n));
-    setPosMin(minimizePoS(cells, n));
+    setResult({
+      sop: buildSoP(cells, n),
+      pos: buildPoS(cells, n),
+      sopGroups: minimizeGroups(cells, n, 1),
+      posGroups: minimizeGroups(cells, n, 0),
+    });
   };
 
   const handleChangeN = (newN) => {
     setN(newN);
     setCells(Array(2 ** newN).fill(0));
-    setSop(null);
-    setPos(null);
-    setSopMin(null);
-    setPosMin(null);
+    setResult(null);
   };
 
   return (
@@ -83,13 +117,32 @@ function App() {
               </div>
               {colOrder.map((c) => {
                 const index = c * 2 ** rowBits + r;
+                // numbers of the groups which contain this cell
+                const memberOf = [];
+                activeGroups.forEach((g, k) => {
+                  if (g.covers.includes(index)) memberOf.push(k);
+                });
+                const style =
+                  memberOf.length > 0
+                    ? `border-2 ${GROUP_COLORS[memberOf[0]].cell}`
+                    : cells[index] === 1
+                      ? 'border bg-blue-500 text-white'
+                      : 'border bg-white';
                 return (
                   <button
                     key={index}
                     onClick={() => toggleCell(index)}
-                    className={`w-16 h-16 border rounded text-xl font-bold ${cells[index] === 1 ? 'bg-blue-500 text-white' : 'bg-white'}`}
+                    className={`relative w-16 h-16 rounded text-xl font-bold ${style}`}
                   >
                     {cells[index]}
+                    {/* one dot for every group of the cell, so the overlapping groups are visible */}
+                    {memberOf.length > 0 && (
+                      <span className="absolute bottom-1 left-0 right-0 flex justify-center gap-1">
+                        {memberOf.map((k) => (
+                          <span key={k} className={`w-2 h-2 rounded-full ${GROUP_COLORS[k].dot}`} />
+                        ))}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -104,22 +157,44 @@ function App() {
           Convert
         </button>
 
-        {sop !== null && (
-          <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded text-center text-green-700 font-medium">
-            <div className="text-xs text-green-600 mb-1">SoP</div>
-            {sop.length === 0 ? '0' : sop.join(' + ')}
-            <div className="text-xs text-green-600 mt-2 pt-2 border-t border-green-200">Minimal SoP</div>
-            {sopMin.length === 0 ? '0' : sopMin.join(' + ')}
-          </div>
-        )}
+        {result !== null && (
+          <>
+            {/* what to paint on the map */}
+            <div className="flex items-center gap-2 mt-4 justify-center text-sm text-gray-600">
+              <span>Groups on the map:</span>
+              {['sop', 'pos'].map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  className={`px-3 py-1 rounded border font-semibold ${view === v ? 'bg-blue-500 text-white' : 'bg-white'}`}
+                >
+                  {v === 'sop' ? 'SoP' : 'PoS'}
+                </button>
+              ))}
+            </div>
 
-        {pos !== null && (
-          <div className="mt-2 p-3 bg-purple-50 border border-purple-200 rounded text-center text-purple-700 font-medium">
-            <div className="text-xs text-purple-600 mb-1">PoS</div>
-            {pos.length === 0 ? '1' : pos.join('')}
-            <div className="text-xs text-purple-600 mt-2 pt-2 border-t border-purple-200">Minimal PoS</div>
-            {posMin.length === 0 ? '1' : posMin.join('')}
-          </div>
+            <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded text-center text-green-700 font-medium">
+              <div className="text-xs text-green-600 mb-1">SoP</div>
+              {result.sop.length === 0 ? '0' : <Terms items={result.sop} separator=" + " />}
+              <div className="text-xs text-green-600 mt-2 pt-2 border-t border-green-200">Minimal SoP</div>
+              {result.sopGroups.length === 0 ? (
+                '0'
+              ) : (
+                <Terms items={result.sopGroups.map((g) => groupToProduct(g, n))} separator=" + " coloured />
+              )}
+            </div>
+
+            <div className="mt-2 p-3 bg-purple-50 border border-purple-200 rounded text-center text-purple-700 font-medium">
+              <div className="text-xs text-purple-600 mb-1">PoS</div>
+              {result.pos.length === 0 ? '1' : <Terms items={result.pos} />}
+              <div className="text-xs text-purple-600 mt-2 pt-2 border-t border-purple-200">Minimal PoS</div>
+              {result.posGroups.length === 0 ? (
+                '1'
+              ) : (
+                <Terms items={result.posGroups.map((g) => groupToSum(g, n))} coloured />
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>

@@ -151,7 +151,7 @@ export function minimizeGroups(cells, n, target) {
     return chosen;
 }
 
-function groupToProduct(group, n) {
+export function groupToProduct(group, n) {
     if (group.mask === 0) return "1";
     const letters = "ABCD".slice(0, n);
     let result = "";
@@ -164,7 +164,7 @@ function groupToProduct(group, n) {
     return result;
 }
 
-function groupToSum(group, n) {
+export function groupToSum(group, n) {
     if (group.mask === 0) return "0";
     const letters = "ABCD".slice(0, n);
     const terms = [];
