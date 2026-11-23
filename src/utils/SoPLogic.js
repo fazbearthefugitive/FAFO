@@ -81,8 +81,9 @@ function countBits(x) {
 // all the groups which can not be made bigger; target = 1 for SoP, 0 for PoS
 function findPrimeImplicants(cells, n, target) {
     const size = 2 ** n;
+    // a group is good if it has only the target cells and the "don't care" cells (X)
     const isImplicant = (mask, value) =>
-        getCovered(mask, value, size).every((i) => cells[i] === target);
+        getCovered(mask, value, size).every((i) => cells[i] === target || cells[i] === "X");
 
     const primes = [];
     for (let mask = 0; mask < size; mask++) {
@@ -102,7 +103,11 @@ function findPrimeImplicants(cells, n, target) {
                     }
                 }
                 if (isPrime) {
-                    primes.push({ mask, value, covers: getCovered(mask, value, size) });
+                    const covers = getCovered(mask, value, size);
+                    // the group made only of X is useless, there is nothing to cover in it
+                    if (covers.some((i) => cells[i] === target)) {
+                        primes.push({ mask, value, covers });
+                    }
                 }
             }
             if (value === 0) break;

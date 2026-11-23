@@ -21,6 +21,9 @@ const GROUP_COLORS = [
   { cell: 'bg-orange-200 border-orange-500', text: 'text-orange-600', dot: 'bg-orange-500' },
 ];
 
+// click on a cell: 0 -> 1 -> X (don't care) -> 0
+const NEXT_VALUE = { 0: 1, 1: 'X', X: 0 };
+
 // A small component: writes the terms one by one, between them goes the separator.
 // inline-block keeps every term in one piece, so the line is never broken inside of the brackets.
 function Terms({ items, separator = '', coloured = false }) {
@@ -52,7 +55,7 @@ function App() {
   const toggleCell = (index) => {
     const newCells = cells.map((value, i) => {
       if (i === index) {
-        return 1 - value;
+        return NEXT_VALUE[value];
       }
       return value;
     });
@@ -127,7 +130,9 @@ function App() {
                     ? `border-2 ${GROUP_COLORS[memberOf[0]].cell}`
                     : cells[index] === 1
                       ? 'border bg-blue-500 text-white'
-                      : 'border bg-white';
+                      : cells[index] === 'X'
+                        ? 'border bg-gray-200 text-gray-500'
+                        : 'border bg-white';
                 return (
                   <button
                     key={index}
@@ -149,6 +154,10 @@ function App() {
             </Fragment>
           ))}
         </div>
+
+        <p className="mt-3 text-xs text-gray-500 text-center">
+          Click on a cell: 0 → 1 → X (don't care)
+        </p>
 
         <button
           onClick={handleConvert}
@@ -172,6 +181,12 @@ function App() {
                 </button>
               ))}
             </div>
+
+            {cells.includes('X') && (
+              <p className="mt-3 text-xs text-gray-500 text-center">
+                X = don't care. The canonical forms use only the 1s (SoP) and the 0s (PoS), the minimal forms may use the X cells.
+              </p>
+            )}
 
             <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded text-center text-green-700 font-medium">
               <div className="text-xs text-green-600 mb-1">SoP</div>
