@@ -31,4 +31,17 @@ The array[A'B'C, A'BC, AB'C'] is created. This array can be created by the loop,
 
 **The Gray code.** The function ```grayOrder(bits)``` gives the order of the headers for any number of bits: the number ```i``` in the Gray code is ```i ^ (i >> 1)```. For example ```grayOrder(2)``` = [0, 1, 3, 2], that is 00, 01, 11, 10.
 
+#Creating the PoS in the canonical form
+The PoS is the "opposite" of the SoP, so the algorithm is almost the same, but we look at the *zeros* and use *sums* instead of products. For every cell with '0' we write the sum (the maxterm) of the variables, and the sums are multiplied. The rule for the variable is *opposite* to the SoP: if the bit is '0' we write the letter as it is, if the bit is '1' we write the letter with '. For example the cell 5 = 101 gives (A' + B + C'), because the function must be 0 exactly in that cell. For the K-map:
+
+**AB**| **00** | **01** | **11** | **10**
+**0** | 0  | 0  | 0  | 0
+**1** | 1  | 1  | 0  | 1
+
+the zeros are in the cells 0, 2, 4, 6, 7 and each zero gives one sum: (A + B + C), (A + B' + C), (A' + B + C), (A' + B' + C), (A' + B' + C').
+
+**The implementation.** The function ```indexToSum(index, n)``` is the twin of ```indexToProduct```: it takes the binary form of the id, and puts the letter (or the letter with ') into the array of terms, then glues them by ```" + "``` and puts into the brackets. The function ```buildPoS(cells, n)``` is the twin of ```buildSoP```: the loop goes through every cell and if the cell has '0' it puts ```indexToSum(i, n)``` into the array. For example cells [0,1,0,1,0,1,0,0] with n = 3 give [(A + B + C), (A + B' + C), (A' + B + C), (A' + B' + C), (A' + B' + C')].
+
+**The output.** The button ```Convert``` now calculates both forms at once and keeps them in two states, ```sop``` and ```pos```. The sums are written one after another, so the result looks like (A + B + C)(A + B' + C). If there are no zeros in the map (the array is empty), the function is always 1, so we show '1'. If there are no ones (SoP array is empty), we show '0'. When n is changed, both results are cleared.
+
 #Simplifying the SoP(canonical form)

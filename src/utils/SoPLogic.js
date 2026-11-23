@@ -30,3 +30,27 @@ export function grayOrder(bits) {
     }
     return result;
 }
+
+export function indexToSum(index, n) {
+    const letters = "ABCD".slice(0, n);
+    const bits = index.toString(2).padStart(n, "0");
+    const terms = [];
+    for (let i = 0; i < bits.length; i++) {
+        if (bits[i] === "1") {
+            terms.push(letters[i] + "'");
+        } else {
+            terms.push(letters[i]);
+        }
+    }
+    return "(" + terms.join(" + ") + ")";
+}
+
+export function buildPoS(cells, n) {
+    let resultPoS = [];
+    for (let i = 0; i < cells.length; i++) {
+        if (cells[i] === 0) {
+            resultPoS.push(indexToSum(i, n));
+        }
+    }
+    return resultPoS;
+}
